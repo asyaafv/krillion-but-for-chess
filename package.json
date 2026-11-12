@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "icons": "npx -y @vite-pwa/assets-generator@1 --config pwa-assets.config.mjs"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",
@@ -42,6 +43,7 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.72.2",
     "vite": "^8.3.8",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.0"
   }
 }
