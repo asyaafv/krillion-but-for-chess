@@ -1,36 +1,48 @@
 @import 'tailwindcss';
 @import './styles/tokens.css';
+@import './styles/base.css';
+@import './styles/effects.css';
+@import './styles/layout.css';
 
 /* Expose the theme tokens to Tailwind: bg-surface, text-primary, border-wrong, ... */
 @theme inline {
   --color-bg: var(--color-bg);
   --color-surface: var(--color-surface);
   --color-surface-2: var(--color-surface-2);
+  --color-backdrop: var(--color-backdrop);
   --color-text: var(--color-text);
   --color-muted: var(--color-text-muted);
   --color-border: var(--color-border);
   --color-primary: var(--color-primary);
+  --color-primary-strong: var(--color-primary-strong);
+  --color-primary-soft: var(--color-primary-soft);
+  --color-on-primary: var(--color-primary-contrast);
   --color-accent: var(--color-accent);
+  --color-accent-strong: var(--color-accent-strong);
+  --color-on-accent: var(--color-accent-contrast);
   --color-pink: var(--color-pink);
+  --color-focus: var(--color-focus);
   --color-correct: var(--color-correct);
+  --color-correct-ink: var(--color-correct-ink);
+  --color-correct-soft: var(--color-correct-soft);
   --color-wrong: var(--color-wrong);
+  --color-wrong-ink: var(--color-wrong-ink);
+  --color-wrong-soft: var(--color-wrong-soft);
+  --color-revealed: var(--color-revealed);
+  --color-revealed-ink: var(--color-revealed-ink);
+  --color-on-vivid: var(--color-on-vivid);
+  --color-knob: var(--color-knob);
+  --color-heart: var(--color-heart);
+  --color-heart-empty: var(--color-heart-empty);
+  --color-star: var(--color-star);
+  --color-star-empty: var(--color-star-empty);
+  --color-sq-light: var(--sq-light);
+  --color-sq-dark: var(--sq-dark);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
-}
-
-html,
-body,
-#root {
-  height: 100%;
-}
-
-body {
-  margin: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  -webkit-tap-highlight-color: transparent;
-  /* iPhone notch / home bar */
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  --radius-ui: var(--radius);
+  --radius-ui-sm: var(--radius-sm);
+  --radius-ui-lg: var(--radius-lg);
+  --shadow-pop: var(--shadow-pop);
+  --shadow-card: var(--shadow-card);
 }

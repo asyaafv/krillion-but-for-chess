@@ -1,0 +1,132 @@
+/*
+ * GameLayout (src/components/ui/GameLayout.tsx). Workstream D.
+ *
+ * Phone / portrait: stacked  — header, challenge + status, board, panel.
+ * Landscape with room (≥ 640px wide and wider than tall): board left, side panel right.
+ * The board slot is a size container, so the board is always the largest square that fits:
+ * min(slot width, slot height, cap).
+ */
+
+.game-layout {
+  --gl-gutter: 8px;
+  --gl-board-max: 680px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) calc(env(safe-area-inset-right) + var(--gl-gutter))
+    env(safe-area-inset-bottom) calc(env(safe-area-inset-left) + var(--gl-gutter));
+}
+
+.gl-header {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.gl-main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(240px, 1fr) auto;
+  grid-template-areas:
+    'top'
+    'board'
+    'panel';
+  gap: 10px;
+  padding-bottom: 10px;
+}
+
+.gl-top {
+  grid-area: top;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gl-board-slot {
+  grid-area: board;
+  container-type: size;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.gl-board {
+  width: min(100cqw, 100cqh, var(--gl-board-max));
+  aspect-ratio: 1;
+  /* Dragging on the board must not scroll the page. */
+  touch-action: none;
+}
+
+.gl-panel {
+  grid-area: panel;
+  min-width: 0;
+}
+
+/* Tablet portrait and up: more breathing room. */
+@media (min-width: 640px) {
+  .game-layout {
+    --gl-gutter: 20px;
+  }
+  .gl-main {
+    gap: 16px;
+    padding-bottom: 20px;
+  }
+}
+
+/* Side-by-side when the screen is landscape and wide enough. The board column is only as
+   wide as the board can get; the side column (challenge card + panel) is centred vertically
+   next to it, and the whole pair is centred on the page. */
+@media (min-width: 640px) and (min-aspect-ratio: 5/4) {
+  .game-layout {
+    --gl-board-max: 720px;
+    --gl-side: 360px;
+    --gl-col-gap: clamp(16px, 3vw, 48px);
+  }
+  .gl-header {
+    max-width: calc(var(--gl-board-max) + var(--gl-side) + var(--gl-col-gap));
+  }
+  .gl-main {
+    max-width: none;
+    grid-template-columns: minmax(0, var(--gl-board-max)) minmax(260px, var(--gl-side));
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas:
+      'board .'
+      'board top'
+      'board panel'
+      'board .';
+    justify-content: center;
+    column-gap: var(--gl-col-gap);
+    row-gap: 16px;
+  }
+  .gl-board-slot {
+    place-items: center end;
+  }
+  /* The challenge becomes a card at the top of the side column. */
+  .gl-top {
+    padding: 20px 16px;
+    gap: 14px;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+}
+
+/* Big monitors (e.g. 2560×1440): bigger board, and everything rem-based scales up a notch. */
+@media (min-width: 1800px) and (min-height: 1100px) {
+  :root {
+    font-size: 18px;
+  }
+  .game-layout {
+    --gl-board-max: 1000px;
+    --gl-side: 460px;
+  }
+}
