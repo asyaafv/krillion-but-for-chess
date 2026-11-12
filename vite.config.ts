@@ -16,11 +16,16 @@ const APP_NAME = /export const APP_NAME = '([^']+)'/.exec(
 )?.[1];
 if (!APP_NAME) throw new Error("vite.config.ts: couldn't read APP_NAME from src/config.ts");
 
-/** Replaces %APP_NAME% in index.html (title, iOS home-screen title). */
+// Public origin for absolute link-preview URLs (og:image needs one), e.g. https://pawnder.app.
+// Set SITE_ORIGIN at deploy time; without it the preview tags use site-relative URLs.
+const SITE_URL = (process.env.SITE_ORIGIN ?? '').replace(/\/+$/, '') + base;
+
+/** Replaces %APP_NAME% and %SITE_URL% in index.html (title, home-screen title, link previews). */
 function appNameInHtml(): Plugin {
   return {
     name: 'app-name-in-html',
-    transformIndexHtml: (html) => html.replaceAll('%APP_NAME%', APP_NAME!),
+    transformIndexHtml: (html) =>
+      html.replaceAll('%APP_NAME%', APP_NAME!).replaceAll('%SITE_URL%', SITE_URL),
   };
 }
 
@@ -81,22 +86,27 @@ export default defineConfig({
               cacheableResponse: { statuses: [200] },
             },
           },
-          {
-            // Web fonts, in case the design uses Google Fonts.
-            urlPattern: ({ url }) =>
-              url.origin === 'https://fonts.googleapis.com' ||
-              url.origin === 'https://fonts.gstatic.com',
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'fonts',
-              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
         ],
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries change far less often than the app: a separate chunk stays cached across
+        // app updates, so returning players re-download only the small app chunk.
+        advancedChunks: {
+          groups: [
+            {
+              name: 'vendor',
+              // Matches both / and \ so it also works on Windows paths.
+              test: /node_modules[/\\](react|react-dom|scheduler|framer-motion|motion-dom|motion-utils|react-chessboard|@dnd-kit|chess\.js)[/\\]/,
+            },
+          ],
+        },
+      },
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',

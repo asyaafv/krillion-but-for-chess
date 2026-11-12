@@ -15,9 +15,12 @@
     "puzzles:build": "node scripts/buildPuzzles.ts",
     "puzzles:validate": "node scripts/validatePuzzles.ts",
     "icons": "npx -y @vite-pwa/assets-generator@1 --config pwa-assets.config.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "og-image": "node scripts/og-image.mjs"
   },
   "dependencies": {
+    "@fontsource/fredoka": "^5.3.0",
+    "@fontsource/nunito": "^5.3.0",
     "canvas-confetti": "^1.9.4",
     "chess.js": "^1.4.0",
     "framer-motion": "^14.12.0",
