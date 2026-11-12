@@ -62,5 +62,6 @@ intro ─playSetupMove─▶ awaitingMove ─correct─▶ opponentReply ─play
 | `fenAtPly(puzzle, ply)`              | Position after the first `ply` listed moves. Throws on an illegal line.                                                                                                                    |
 | `parseUci`, `toUci`, `sideToMove`    | Small move/FEN utilities.                                                                                                                                                                  |
 
-Tests: `engine.test.ts` (fixtures from `public/puzzles/` plus a few hand-built positions for
-alternate mates and promotions).
+Tests: `engine.test.ts`, using the test-only puzzles in `fixtures.ts` (the 7 Phase 0 samples
+plus hand-built positions for alternate mates and promotions). They never read
+`public/puzzles/`, so they don't depend on what the pipeline ships.
