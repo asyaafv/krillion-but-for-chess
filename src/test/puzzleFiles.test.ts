@@ -1,39 +1,32 @@
 /**
- * Guards every shipped puzzle file: it must parse, replay legally with chess.js, respect the
- * move limit, and a "Mate in N" puzzle must actually end in checkmate after N player moves.
- * Workstream A: extend this (or replace it with your validator) once files are encoded.
+ * Guards every shipped puzzle file: it must decode (v1 or v2), match its file name, replay
+ * legally with chess.js, respect the move limit, and a "Mate in N" puzzle must actually end
+ * in checkmate after N player moves. Also checks the schedule as a whole: no gaps from
+ * LAUNCH_DATE, no repeated puzzle, no same main theme two days in a row.
+ * The same checks run from the command line with `npm run puzzles:validate`.
  */
-import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Chess } from 'chess.js';
-import { MAX_PLAYER_MOVES } from '../config';
-import type { PuzzleFile } from '../types';
+import { LAUNCH_DATE, MAX_PLAYER_MOVES } from '../config';
+import { readPuzzleFiles } from '../../scripts/lib/puzzleFiles.ts';
+import { checkSchedule } from '../../scripts/lib/scheduleChecks.ts';
+import { validatePuzzle } from '../../scripts/lib/validate.ts';
 
-const dir = join(__dirname, '..', '..', 'public', 'puzzles');
-const files = readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f));
+const files = readPuzzleFiles(join(__dirname, '..', '..', 'public', 'puzzles'));
 
 describe('puzzle files', () => {
   it('has at least one puzzle', () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
-  it.each(files)('%s is valid', (file) => {
-    const { v, puzzle } = JSON.parse(readFileSync(join(dir, file), 'utf8')) as PuzzleFile;
-    expect(v).toBe(1);
-    expect(`${puzzle.date}.json`).toBe(file);
-    expect(puzzle.moves.length % 2).toBe(0);
-    const playerMoves = puzzle.moves.length / 2;
-    expect(playerMoves).toBeGreaterThanOrEqual(1);
-    expect(playerMoves).toBeLessThanOrEqual(MAX_PLAYER_MOVES);
+  it('every file decodes to the puzzle for its own date and replays correctly', () => {
+    const problems = files.flatMap(({ file, date, puzzle }) => [
+      ...(puzzle.date === date ? [] : [`${file}: contains the puzzle for ${puzzle.date}`]),
+      ...validatePuzzle(puzzle, MAX_PLAYER_MOVES).map((p) => `${file}: ${p}`),
+    ]);
+    expect(problems).toEqual([]);
+  });
 
-    const chess = new Chess(puzzle.fen);
-    for (const uci of puzzle.moves) {
-      chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-    }
-    const mate = /^Mate in (\d)$/.exec(puzzle.title);
-    if (mate) {
-      expect(Number(mate[1])).toBe(playerMoves);
-      expect(chess.isCheckmate()).toBe(true);
-    }
+  it('forms a gap-free schedule without repeats or back-to-back themes', () => {
+    expect(checkSchedule(files, LAUNCH_DATE)).toEqual([]);
   });
 });

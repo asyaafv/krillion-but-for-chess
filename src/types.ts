@@ -41,11 +41,13 @@ export type Puzzle = {
 };
 
 /**
- * On-disk format of public/puzzles/<YYYY-MM-DD>.json. Version 1 is plain JSON (samples).
- * Workstream A may add an encoded version (e.g. `{ v: 2, data: "<encoded Puzzle>" }`);
- * only src/lib/puzzles.ts should ever read these files.
+ * On-disk format of public/puzzles/<YYYY-MM-DD>.json. Only src/lib/puzzles.ts (via
+ * src/lib/puzzleCodec.ts) should ever read these files.
+ * - v1: plain JSON (the original hand-made samples).
+ * - v2: `data` is the Puzzle (without `number`, which depends on LAUNCH_DATE) as JSON,
+ *   lightly obfuscated so the answer isn't readable at a glance. Not real security.
  */
-export type PuzzleFile = { v: 1; puzzle: Puzzle };
+export type PuzzleFile = { v: 1; puzzle: Puzzle } | { v: 2; data: string };
 
 /** Outcome of one player move attempt; drives the share grid. */
 export type MoveResult = 'correct' | 'wrong' | 'revealed';
@@ -100,6 +102,8 @@ export type SavedProgress = {
   ply: number;
   livesLeft: number;
   attempts: MoveResult[];
+  /** Last move played on the board, so the highlight survives a refresh (optional, added by B). */
+  lastMove?: { from: Square; to: Square };
 };
 
 export type Stats = {
@@ -109,6 +113,11 @@ export type Stats = {
   maxStreak: number;
   /** Date of the last solved puzzle, to know when a streak breaks. */
   lastSolvedDate?: string;
+  /**
+   * Date of the last recorded result, solved or failed, so replaying or re-finishing the same
+   * day never double-counts. Optional: older saves without it fall back to lastSolvedDate.
+   */
+  lastPlayedDate?: string;
   /** Solved with 0, 1 or 2 mistakes, plus failed. */
   histogram: { 0: number; 1: number; 2: number; failed: number };
 };
