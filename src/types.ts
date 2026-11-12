@@ -124,7 +124,11 @@ export type Stats = {
 
 export type Settings = {
   theme: 'system' | 'light' | 'dark';
-  boardTheme: 'sunny' | 'berry' | 'mint';
+  /**
+   * Board palette. 'auto' (the default) follows the resolved light/dark scheme: sunny in light,
+   * berry in dark. An explicit palette always wins.
+   */
+  boardTheme: 'auto' | 'sunny' | 'berry' | 'mint';
   sound: boolean;
   showCoordinates: boolean;
   reduceMotion: boolean;
