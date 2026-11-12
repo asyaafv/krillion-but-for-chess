@@ -1,0 +1,75 @@
+/*
+ * Theme tokens: first-pass bright palette. Workstream D owns and refines these.
+ * Use these variables (or the Tailwind names in index.css) everywhere; never hard-code colors.
+ *
+ * Theme switching: <html data-theme="light|dark"> forces a theme; with no attribute we follow
+ * the OS. <html data-colorblind="true"> swaps correct/wrong to blue/orange.
+ * Board theme: <html data-board="sunny|berry|mint">.
+ */
+
+:root {
+  --color-bg: #fff8ec;
+  --color-surface: #ffffff;
+  --color-surface-2: #f3edff;
+  --color-text: #2b2140;
+  --color-text-muted: #6b6185;
+  --color-border: #e7defa;
+
+  --color-primary: #7c5cff; /* violet */
+  --color-primary-contrast: #ffffff;
+  --color-accent: #ffb020; /* sunny yellow */
+  --color-pink: #ff6bb5;
+
+  --color-correct: #22c55e;
+  --color-wrong: #ff4d6d;
+  --color-heart: #ff4d6d;
+
+  /* Board: "sunny" (default) */
+  --sq-light: #fff1d6;
+  --sq-dark: #4fb6a8;
+  --sq-last-move: rgb(255 176 32 / 0.45);
+  --sq-selected: rgb(124 92 255 / 0.45);
+  --sq-legal-dot: rgb(43 33 64 / 0.25);
+
+  --radius: 16px;
+  --shadow-pop: 0 6px 0 rgb(43 33 64 / 0.12);
+  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+:root[data-board='berry'] {
+  --sq-light: #ffe4f1;
+  --sq-dark: #b05cd6;
+}
+
+:root[data-board='mint'] {
+  --sq-light: #eefbe7;
+  --sq-dark: #3fa36b;
+}
+
+/* Dark theme: follows the OS unless data-theme="light" forces light. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: #17142a;
+    --color-surface: #231e3d;
+    --color-surface-2: #2e2752;
+    --color-text: #f4f0ff;
+    --color-text-muted: #b3a9d6;
+    --color-border: #3a3263;
+    --sq-legal-dot: rgb(255 255 255 / 0.3);
+  }
+}
+:root[data-theme='dark'] {
+  --color-bg: #17142a;
+  --color-surface: #231e3d;
+  --color-surface-2: #2e2752;
+  --color-text: #f4f0ff;
+  --color-text-muted: #b3a9d6;
+  --color-border: #3a3263;
+  --sq-legal-dot: rgb(255 255 255 / 0.3);
+}
+
+:root[data-colorblind='true'] {
+  --color-correct: #3b82f6;
+  --color-wrong: #f97316;
+}

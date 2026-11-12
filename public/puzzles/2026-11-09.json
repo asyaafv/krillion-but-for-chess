@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "puzzle": {
+    "id": "sample-1",
+    "number": 1,
+    "date": "2026-11-09",
+    "fen": "6k1/5ppp/8/2p5/8/8/5PPP/R5K1 b - - 0 1",
+    "moves": [
+      "c5c4",
+      "a1a8"
+    ],
+    "rating": 650,
+    "themes": [
+      "mateIn1",
+      "backRankMate",
+      "oneMove"
+    ],
+    "gameUrl": "",
+    "title": "Mate in 1"
+  }
+}

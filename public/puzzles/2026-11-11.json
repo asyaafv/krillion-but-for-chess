@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "puzzle": {
+    "id": "sample-3",
+    "number": 3,
+    "date": "2026-11-11",
+    "fen": "7q/1p4p1/p7/4k3/8/8/1PP5/RK6 b - - 0 1",
+    "moves": [
+      "h8h5",
+      "a1a5",
+      "e5f4",
+      "a5h5"
+    ],
+    "rating": 1400,
+    "themes": [
+      "skewer",
+      "advantage",
+      "short"
+    ],
+    "gameUrl": "",
+    "title": "Win the queen"
+  }
+}
