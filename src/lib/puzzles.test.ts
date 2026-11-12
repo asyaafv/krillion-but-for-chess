@@ -6,7 +6,8 @@ import {
   getPuzzleForDate,
   getPuzzleNumber,
   getTodaysPuzzle,
-  PuzzleFormatError,
+  describePuzzleError,
+  PuzzleLoadError,
   PuzzleNotFoundError,
 } from './puzzles';
 
@@ -162,30 +163,74 @@ describe('getTodaysPuzzle / getPuzzleForDate', () => {
     expect(puzzle.id).toBe('abc12');
   });
 
-  it('throws PuzzleNotFoundError for a 404', async () => {
+  /** Awaits a rejection and returns the error, failing if it isn't a PuzzleLoadError. */
+  async function loadError(promise: Promise<unknown>): Promise<PuzzleLoadError> {
+    const err = await promise.then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(PuzzleLoadError);
+    const e = err as PuzzleLoadError;
+    expect(e.userMessage).toBeTruthy();
+    expect(describePuzzleError(e)).toBe(e.userMessage);
+    return e;
+  }
+
+  it('reports a 404 as missing', async () => {
     respond('Not found', 404);
-    await expect(getPuzzleForDate('2030-01-01')).rejects.toThrow(PuzzleNotFoundError);
+    const err = await loadError(getPuzzleForDate('2030-01-01'));
+    expect(err).toBeInstanceOf(PuzzleNotFoundError);
+    expect(err).toMatchObject({ reason: 'missing', date: '2030-01-01', retryable: false });
   });
 
-  it('throws PuzzleNotFoundError when an SPA fallback returns HTML', async () => {
+  it('reports an SPA fallback (HTML with status 200) as missing', async () => {
     respond('<!doctype html><html></html>');
-    await expect(getPuzzleForDate('2030-01-01')).rejects.toThrow(PuzzleNotFoundError);
+    const err = await loadError(getPuzzleForDate('2030-01-01'));
+    expect(err).toBeInstanceOf(PuzzleNotFoundError);
+    expect(err.reason).toBe('missing');
   });
 
-  it('throws PuzzleNotFoundError before launch without fetching', async () => {
-    await expect(getPuzzleForDate('2020-01-01')).rejects.toThrow(PuzzleNotFoundError);
+  it('reports a date before launch without fetching', async () => {
+    const err = await loadError(getPuzzleForDate('2026-10-31'));
+    expect(err).toBeInstanceOf(PuzzleNotFoundError);
+    expect(err.reason).toBe('beforeLaunch');
+    expect(err.userMessage).toContain(LAUNCH_DATE);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('reports other HTTP and network errors', async () => {
-    respond('oops', 500);
-    await expect(getPuzzleForDate('2026-11-12')).rejects.toThrow(/HTTP 500/);
-    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    await expect(getPuzzleForDate('2026-11-12')).rejects.toThrow(/network error/);
+  it('reports the day before launch via getTodaysPuzzle', async () => {
+    const err = await loadError(getTodaysPuzzle(new Date(2026, 9, 31, 23, 59)));
+    expect(err.reason).toBe('beforeLaunch');
   });
 
-  it('rejects a file whose puzzle is for another date', async () => {
+  it('reports HTTP and network failures as retryable network errors', async () => {
+    respond('oops', 500);
+    const http = await loadError(getPuzzleForDate('2026-11-12'));
+    expect(http).toMatchObject({ reason: 'network', retryable: true });
+    expect(http.message).toMatch(/HTTP 500/);
+
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const offline = await loadError(getPuzzleForDate('2026-11-12'));
+    expect(offline).toMatchObject({ reason: 'network', retryable: true });
+    expect(offline.cause).toBeInstanceOf(TypeError);
+  });
+
+  it('reports undecodable files and wrong-date files as invalid', async () => {
+    respond(JSON.stringify({ v: 2, data: '!!!' }));
+    expect((await loadError(getPuzzleForDate('2026-11-12'))).reason).toBe('invalid');
+
     respond(JSON.stringify(encodePuzzleFile(data('2026-11-13'))));
-    await expect(getPuzzleForDate('2026-11-12')).rejects.toThrow(PuzzleFormatError);
+    expect((await loadError(getPuzzleForDate('2026-11-12'))).reason).toBe('invalid');
+  });
+
+  it('reports a malformed date as invalid instead of throwing synchronously', async () => {
+    const promise = getPuzzleForDate('2026-13-45');
+    expect((await loadError(promise)).reason).toBe('invalid');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('has a generic message for unexpected errors', () => {
+    expect(describePuzzleError(new Error('boom'))).toMatch(/went wrong/);
+    expect(describePuzzleError('nope')).toMatch(/went wrong/);
   });
 });
