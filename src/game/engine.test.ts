@@ -1,7 +1,16 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { MAX_LIVES } from '../config';
-import type { GameAction, GameState, PromotionPiece, Puzzle, PuzzleFile } from '../types';
+import type { GameAction, GameState, PromotionPiece, Puzzle } from '../types';
+import {
+  SAMPLES,
+  mateIn1,
+  mateIn2,
+  mateIn5,
+  promoteKnight,
+  promoteMate,
+  testPuzzle,
+  twoRooks,
+  winRook,
+} from './fixtures';
 import {
   createInitialState,
   currentPlayerMoveIndex,
@@ -16,46 +25,6 @@ import {
   playerMoveCount,
   toSavedProgress,
 } from './index';
-
-// ---------- fixtures ----------
-
-const PUZZLE_DIR = join(__dirname, '..', '..', 'public', 'puzzles');
-const sampleFiles = readdirSync(PUZZLE_DIR).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f));
-
-function sample(date: string): Puzzle {
-  return (JSON.parse(readFileSync(join(PUZZLE_DIR, `${date}.json`), 'utf8')) as PuzzleFile).puzzle;
-}
-
-const mateIn1 = sample('2026-11-09'); // c5c4, a1a8#
-const winRook = sample('2026-11-10'); // 2 player moves, not mate
-const mateIn2 = sample('2026-11-12'); // e2e8 d8e8 e1e8#
-const mateIn5 = sample('2026-11-15'); // 5 player moves
-
-function custom(id: string, fen: string, moves: string[]): Puzzle {
-  return {
-    id,
-    number: 0,
-    date: '2026-01-01',
-    fen,
-    moves,
-    rating: 1500,
-    themes: [],
-    gameUrl: '',
-    title: 'Test',
-  };
-}
-
-/** Two mates in one (Ra8# and Rb8#); the listed line is a longer, slower route. */
-const twoRooks = custom('two-rooks', '7k/6pp/8/2p5/8/8/1R6/R5K1 b - - 0 1', [
-  'c5c4',
-  'b2b7',
-  'c4c3',
-  'a1a8',
-]);
-/** e7e8q# is listed; e7e8r# also mates; e8=N and e8=B don't. */
-const promoteMate = custom('promote-mate', 'k7/4P3/1K6/8/8/8/8/8 b - - 0 1', ['a8b8', 'e7e8q']);
-/** Knight underpromotion with check; a queen on e8 is neither the listed move nor mate. */
-const promoteKnight = custom('promote-knight', '8/4P3/8/3k4/8/8/8/K7 b - - 0 1', ['d5d6', 'e7e8n']);
 
 // ---------- helpers ----------
 
@@ -170,8 +139,7 @@ describe('solving', () => {
     expect(expectedMove(state)).toBeUndefined();
   });
 
-  it.each(sampleFiles)('every sample (%s) is solvable by playing its line', (file) => {
-    const puzzle = sample(file.replace('.json', ''));
+  it.each(SAMPLES)('every sample ($id, $title) is solvable by playing its line', (puzzle) => {
     const state = solvePerfectly(puzzle);
     expect(state.status).toBe('solved');
     expect(state.attempts).toEqual(Array(playerMoveCount(puzzle)).fill('correct'));
@@ -445,7 +413,7 @@ describe('resume from saved progress', () => {
 describe('helpers', () => {
   it('playerColor is the side not to move in the starting FEN', () => {
     expect(playerColor(mateIn1)).toBe('white'); // fen has black to move
-    expect(playerColor(custom('w', '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', ['e2e4', 'e8d7']))).toBe(
+    expect(playerColor(testPuzzle('w', '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', ['e2e4', 'e8d7']))).toBe(
       'black',
     );
   });
