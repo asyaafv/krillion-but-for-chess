@@ -1,7 +1,7 @@
 /**
  * Share text (PLAN.md §5) and sharing it via the native share sheet or the clipboard.
  *
- *   Daily Chess Puzzle #142 ♞ Mate in 3
+ *   Pawnder #142 ♞ Mate in 3
  *   🟩🟥🟩🟩  ❤️❤️🖤
  *   🔥 Streak: 12
  *   https://example.github.io/krillion-but-for-chess/

@@ -19,6 +19,11 @@ export type ModalProps = {
   variant?: 'auto' | 'sheet' | 'dialog';
   /** Max width of the centered dialog. */
   size?: 'sm' | 'md';
+  /**
+   * false = can only be left through an action inside it (no close button, Esc, backdrop or
+   * drag-down). Used for the first-visit How to play gate. Default true.
+   */
+  dismissible?: boolean;
 };
 
 const FOCUSABLE =
@@ -39,15 +44,17 @@ export function Modal({
   footer,
   variant = 'auto',
   size = 'md',
+  dismissible = true,
 }: ModalProps) {
   const wide = useMediaQuery('(min-width: 640px)', true);
   const asSheet = variant === 'sheet' || (variant === 'auto' && !wide);
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const dragControls = useDragControls();
-  const onCloseRef = useRef(onClose);
+  const close = dismissible ? onClose : () => {};
+  const onCloseRef = useRef(close);
   useEffect(() => {
-    onCloseRef.current = onClose;
+    onCloseRef.current = close;
   });
 
   // Focus management + Esc + Tab trap + scroll lock while open.
@@ -129,7 +136,7 @@ export function Modal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={onClose}
+            onClick={close}
             aria-hidden="true"
           />
           <motion.div
@@ -139,13 +146,13 @@ export function Modal({
             aria-labelledby={titleId}
             tabIndex={-1}
             {...(asSheet ? sheetMotion : dialogMotion)}
-            drag={asSheet ? 'y' : false}
+            drag={asSheet && dismissible ? 'y' : false}
             dragControls={dragControls}
             dragListener={false}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => {
-              if (info.offset.y > 120 || info.velocity.y > 600) onClose();
+              if (info.offset.y > 120 || info.velocity.y > 600) close();
             }}
             className={
               'relative flex max-h-[min(92dvh,900px)] w-full flex-col bg-surface text-text shadow-card outline-none ' +
@@ -154,7 +161,7 @@ export function Modal({
                 : `rounded-ui-lg ${size === 'sm' ? 'max-w-sm' : 'max-w-lg'}`)
             }
           >
-            {asSheet && (
+            {asSheet && dismissible && (
               <div
                 className="flex touch-none justify-center pt-2.5 pb-1"
                 aria-hidden="true"
@@ -172,7 +179,9 @@ export function Modal({
               >
                 {title}
               </h2>
-              <IconButton label="Close" icon={<CloseIcon />} onClick={onClose} className="-mr-2" />
+              {dismissible && (
+                <IconButton label="Close" icon={<CloseIcon />} onClick={onClose} className="-mr-2" />
+              )}
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">
               {children}

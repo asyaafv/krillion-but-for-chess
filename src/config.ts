@@ -1,7 +1,7 @@
 /** App-wide constants. Change the name here only; everything else reads it. */
 
 /** Placeholder until the game's name is decided. Used in the title, header and share text. */
-export const APP_NAME = 'Daily Chess Puzzle';
+export const APP_NAME = 'Pawnder';
 
 /**
  * The local date that is puzzle #1 (YYYY-MM-DD). Placeholder for development:
