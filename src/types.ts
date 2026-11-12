@@ -100,6 +100,8 @@ export type SavedProgress = {
   ply: number;
   livesLeft: number;
   attempts: MoveResult[];
+  /** Last move played on the board, so the highlight survives a refresh (optional, added by B). */
+  lastMove?: { from: Square; to: Square };
 };
 
 export type Stats = {
