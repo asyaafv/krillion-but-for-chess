@@ -1,7 +1,10 @@
 import type { Settings } from '../types';
+import { applyDocumentSettings } from '../styles/applySettings';
+import { isMuted } from './sound';
 import {
   DEFAULT_SETTINGS,
-  applyAppearance,
+  __resetAppearanceForTests,
+  applySettings,
   normalizeSettings,
   resolveBoardTheme,
   resolveColorScheme,
@@ -37,7 +40,9 @@ function fakeMatchMedia(initialDark: boolean) {
 }
 
 const original = window.matchMedia;
+beforeEach(() => __resetAppearanceForTests());
 afterEach(() => {
+  __resetAppearanceForTests();
   window.matchMedia = original;
 });
 
@@ -84,50 +89,71 @@ describe('resolveColorScheme / resolveBoardTheme', () => {
   });
 });
 
-describe('applyAppearance', () => {
+describe('applySettings (single entry point)', () => {
   it('writes a concrete palette to data-board, never "auto"', () => {
     const root = document.createElement('html');
-    applyAppearance(DEFAULT_SETTINGS, root, true);
+    window.matchMedia = fakeMatchMedia(true).matchMedia;
+    applySettings(DEFAULT_SETTINGS, root);
     expect(root.dataset.board).toBe('berry');
     expect(root.hasAttribute('data-theme')).toBe(false);
-    applyAppearance(DEFAULT_SETTINGS, root, false);
-    expect(root.dataset.board).toBe('sunny');
-    applyAppearance({ ...DEFAULT_SETTINGS, boardTheme: 'mint' }, root, true);
+    applySettings({ ...DEFAULT_SETTINGS, boardTheme: 'mint' }, root);
     expect(root.dataset.board).toBe('mint');
+    applySettings({ ...DEFAULT_SETTINGS, theme: 'light' }, root);
+    expect(root.dataset.board).toBe('sunny');
+    expect(root.dataset.theme).toBe('light');
   });
-});
 
-describe('watchSystemAppearance', () => {
-  it('re-applies live when the OS switches to dark and back, and unsubscribes', () => {
+  it('follows the OS live on its own, re-applying the latest settings', () => {
     const media = fakeMatchMedia(false);
     window.matchMedia = media.matchMedia;
     const root = document.createElement('html');
-    const apply = () => applyAppearance(DEFAULT_SETTINGS, root);
 
-    apply();
+    applySettings(DEFAULT_SETTINGS, root);
+    applySettings(DEFAULT_SETTINGS, root); // repeated calls don't add listeners
+    expect(media.listenerCount()).toBe(2); // color scheme + reduced motion
     expect(root.dataset.board).toBe('sunny');
-    const stop = watchSystemAppearance(apply);
 
     media.setDark(true); // e.g. iOS switching at sunset
     expect(root.dataset.board).toBe('berry');
     media.setDark(false);
     expect(root.dataset.board).toBe('sunny');
 
-    stop();
-    expect(media.listenerCount()).toBe(0);
-    media.setDark(true);
-    expect(root.dataset.board).toBe('sunny');
-  });
-
-  it('keeps an explicit board when the OS changes', () => {
-    const media = fakeMatchMedia(false);
-    window.matchMedia = media.matchMedia;
-    const root = document.createElement('html');
-    const settings = { ...DEFAULT_SETTINGS, boardTheme: 'mint' as const };
-    const stop = watchSystemAppearance(() => applyAppearance(settings, root));
+    // The listener uses the most recent settings: an explicit board keeps winning.
+    applySettings({ ...DEFAULT_SETTINGS, boardTheme: 'mint' }, root);
     media.setDark(true);
     expect(root.dataset.board).toBe('mint');
+    expect(media.listenerCount()).toBe(2);
+  });
+
+  it('only touches the mute flag when sound is given', () => {
+    const root = document.createElement('html');
+    applySettings({ ...DEFAULT_SETTINGS, sound: false }, root);
+    expect(isMuted()).toBe(true);
+    const { sound: _sound, ...appearanceOnly } = DEFAULT_SETTINGS;
+    void _sound;
+    applySettings(appearanceOnly, root);
+    expect(isMuted()).toBe(true);
+    applySettings(DEFAULT_SETTINGS, root);
+    expect(isMuted()).toBe(false);
+  });
+
+  it('applyDocumentSettings is the same function', () => {
+    expect(applyDocumentSettings).toBe(applySettings);
+  });
+});
+
+describe('watchSystemAppearance (low level)', () => {
+  it('notifies on OS changes and unsubscribes', () => {
+    const media = fakeMatchMedia(false);
+    window.matchMedia = media.matchMedia;
+    const onChange = vi.fn();
+    const stop = watchSystemAppearance(onChange);
+    media.setDark(true);
+    expect(onChange).toHaveBeenCalledOnce();
     stop();
+    expect(media.listenerCount()).toBe(0);
+    media.setDark(false);
+    expect(onChange).toHaveBeenCalledOnce();
   });
 
   it('is a no-op without matchMedia', () => {
@@ -135,5 +161,6 @@ describe('watchSystemAppearance', () => {
     window.matchMedia = undefined as unknown as typeof window.matchMedia;
     const stop = watchSystemAppearance(() => {});
     expect(() => stop()).not.toThrow();
+    expect(() => applySettings(DEFAULT_SETTINGS, document.createElement('html'))).not.toThrow();
   });
 });

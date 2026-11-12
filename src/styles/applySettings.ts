@@ -1,19 +1,13 @@
 import type { Settings } from '../types';
-import { applyAppearance } from '../lib/settings';
 
 /**
- * Mirror the visual settings onto <html> data attributes, which tokens.css / effects.css read.
- * Call it whenever Settings change (integration does this in App.tsx). No storage here.
+ * Mirror the settings onto <html> data attributes, which tokens.css / effects.css read.
  *
- * Delegates to `applyAppearance` in src/lib/settings.ts, which also resolves boardTheme 'auto'
- * (sunny in light, berry in dark) so data-board is always a concrete palette.
+ * Thin re-export: this IS `applySettings` from src/lib/settings.ts, the single entry point
+ * (auto board resolution, theme-color meta, mute flag when `sound` is given, and live
+ * following of the OS light/dark switch). Kept under this name for the Gallery and D's tests.
  */
-export function applyDocumentSettings(
-  settings: Pick<Settings, 'theme' | 'boardTheme' | 'colorblind' | 'reduceMotion'>,
-  root: HTMLElement = document.documentElement,
-): void {
-  applyAppearance(settings, root);
-}
+export { applySettings as applyDocumentSettings } from '../lib/settings';
 
 /** Board choices, in display order, for pickers and previews. 'auto' comes first. */
 export const BOARD_THEMES: { id: Settings['boardTheme']; label: string }[] = [

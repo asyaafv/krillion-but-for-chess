@@ -3,11 +3,11 @@
  *
  * Appearance follows the device by default: theme "system" + board "auto" means an iPhone in
  * dark mode gets the dark UI with the berry board, and light mode gets the light UI with the
- * sunny board. `watchSystemAppearance` re-applies when the OS switches (e.g. iOS at sunset).
+ * sunny board. `applySettings` keeps following the OS when it switches (e.g. iOS at sunset).
  * Explicit choices always win: theme light/dark overrides the OS, and an explicit board palette
  * overrides 'auto'.
  *
- * `applyAppearance` mirrors Settings onto <html> attributes so CSS (src/styles/tokens.css) can
+ * `applySettings` (the single entry point) mirrors Settings onto <html> attributes so CSS can
  * react without React re-rendering everything:
  *   data-theme="light|dark"      (removed for "system", so CSS follows the OS)
  *   data-board="sunny|berry|mint" (always a concrete palette; 'auto' is resolved here)
@@ -112,22 +112,22 @@ function defaultRoot(): HTMLElement | undefined {
   return typeof document !== 'undefined' ? document.documentElement : undefined;
 }
 
-/**
- * Mirrors the visual settings onto <html> data attributes and keeps the browser chrome
- * (iOS status bar area, Android address bar) in step with the page background.
- */
-export function applyAppearance(
-  settings: Pick<Settings, 'theme' | 'boardTheme' | 'colorblind' | 'reduceMotion'>,
-  root: HTMLElement | undefined = defaultRoot(),
-  osDark: boolean = osPrefersDark(),
-): void {
-  if (!root) return;
+/** What `applySettings` needs. `sound` is optional so appearance-only callers don't unmute. */
+export type ApplicableSettings = Pick<
+  Settings,
+  'theme' | 'boardTheme' | 'colorblind' | 'reduceMotion'
+> &
+  Partial<Pick<Settings, 'sound'>>;
+
+/** Writes the attributes and theme-color for one settings object, using the current OS state. */
+function writeAppearance(settings: ApplicableSettings, root: HTMLElement): void {
   if (settings.theme === 'system') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', settings.theme);
-  root.setAttribute('data-board', resolveBoardTheme(settings, osDark));
+  root.setAttribute('data-board', resolveBoardTheme(settings));
   setFlag(root, 'data-colorblind', settings.colorblind);
   setFlag(root, 'data-reduce-motion', shouldReduceMotion(settings));
 
+  // Keep the browser chrome (iOS status bar area, Android address bar) in step with the page.
   try {
     const bg = getComputedStyle(root).getPropertyValue('--color-bg').trim();
     if (bg) {
@@ -143,20 +143,52 @@ export function applyAppearance(
   }
 }
 
+/** The last settings/root applied, re-applied when the OS appearance changes. */
+let applied: { settings: ApplicableSettings; root: HTMLElement } | null = null;
+let stopWatching: (() => void) | null = null;
+
 /**
- * Applies settings to <html> data attributes and the sound mute flag.
- * Call once at startup (after loadSettings) and again whenever settings change.
+ * THE single entry point for applying settings to the page. Call it at startup (after
+ * loadSettings) and again whenever settings change; nothing else is needed:
+ *
+ * - <html> attributes for CSS: data-theme (removed for "system"), data-board (always a concrete
+ *   palette: 'auto' resolves to sunny in light / berry in dark), data-colorblind,
+ *   data-reduce-motion (the setting or the OS preference);
+ * - <meta name="theme-color"> follows the page background;
+ * - the sound mute flag, when `sound` is given;
+ * - on first call it starts following the OS: when the device switches light/dark (e.g. iOS at
+ *   sunset) or reduced motion, the most recently applied settings are re-applied.
+ *
+ * `applyDocumentSettings` in src/styles/applySettings.ts is the same function.
  */
-export function applySettings(settings: Settings, root: HTMLElement | undefined = defaultRoot()) {
-  setMuted(!settings.sound);
-  applyAppearance(settings, root);
+export function applySettings(
+  settings: ApplicableSettings,
+  root: HTMLElement | undefined = defaultRoot(),
+): void {
+  try {
+    if (typeof settings.sound === 'boolean') setMuted(!settings.sound);
+    if (!root) return;
+    applied = { settings, root };
+    writeAppearance(settings, root);
+    stopWatching ??= watchSystemAppearance(() => {
+      if (applied) writeAppearance(applied.settings, applied.root);
+    });
+  } catch {
+    // Appearance is cosmetic; never let it break the game.
+  }
+}
+
+/** Tests only: stop following the OS and forget the last applied settings. */
+export function __resetAppearanceForTests(): void {
+  stopWatching?.();
+  stopWatching = null;
+  applied = null;
 }
 
 /**
- * Calls `onChange` whenever the OS switches light/dark or reduced motion, so 'system'/'auto'
- * settings follow it live. Returns an unsubscribe function. No-op where matchMedia is missing.
- *
- *   useEffect(() => watchSystemAppearance(() => applySettings(settingsRef.current)), []);
+ * Low-level: calls `onChange` whenever the OS switches light/dark or reduced motion. Returns an
+ * unsubscribe function. No-op where matchMedia is missing. `applySettings` already uses this;
+ * you only need it for something else that must react to the OS appearance.
  */
 export function watchSystemAppearance(onChange: () => void): () => void {
   const lists: MediaQueryList[] = [];
