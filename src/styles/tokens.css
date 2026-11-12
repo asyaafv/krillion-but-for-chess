@@ -1,75 +1,201 @@
 /*
- * Theme tokens: first-pass bright palette. Workstream D owns and refines these.
- * Use these variables (or the Tailwind names in index.css) everywhere; never hard-code colors.
+ * Theme tokens. Workstream D owns these. Use these variables (or the Tailwind names in
+ * index.css) everywhere; never hard-code colors.
  *
- * Theme switching: <html data-theme="light|dark"> forces a theme; with no attribute we follow
- * the OS. <html data-colorblind="true"> swaps correct/wrong to blue/orange.
- * Board theme: <html data-board="sunny|berry|mint">.
+ * Attributes on <html> (set them with applyDocumentSettings() in src/styles/applySettings.ts):
+ *   data-theme="light|dark"     forces a theme; with no attribute we follow the OS.
+ *   data-board="sunny|berry|mint"  board palette (sunny is the default).
+ *   data-colorblind="true"      correct/wrong become blue/orange (board, toasts, share grid).
+ *   data-reduce-motion="true"   kills animations (the OS setting is honoured too).
+ *
+ * Naming:
+ *   --color-X         vivid fill (glows, dots, icons). Not guaranteed as text color.
+ *   --color-X-ink     text-safe on bg/surface (≥ 4.5:1) and safe under white text.
+ *   --color-X-soft    tinted background for chips/cards.
+ * Contrast pairs were checked (WCAG AA ≥ 4.5:1) for: text, text-muted on bg/surface/surface-2;
+ * primary-contrast on primary; *-ink on surface; accent-contrast on accent.
  */
 
 :root {
-  --color-bg: #fff8ec;
-  --color-surface: #ffffff;
-  --color-surface-2: #f3edff;
-  --color-text: #2b2140;
-  --color-text-muted: #6b6185;
-  --color-border: #e7defa;
+  color-scheme: light;
 
-  --color-primary: #7c5cff; /* violet */
+  /* Surfaces */
+  --color-bg: #fff7eb; /* warm cream */
+  --color-bg-glow-1: rgb(255 176 32 / 0.18);
+  --color-bg-glow-2: rgb(107 78 255 / 0.12);
+  --color-surface: #ffffff;
+  --color-surface-2: #f4eeff;
+  --color-border: #e8dffa;
+  --color-backdrop: rgb(23 18 43 / 0.45);
+
+  /* Text */
+  --color-text: #2a1f45;
+  --color-text-muted: #645a80;
+
+  /* Brand */
+  --color-primary: #6b4eff; /* violet */
+  --color-primary-strong: #4a2fd6; /* the "3D" edge under primary buttons */
+  --color-primary-soft: #ede8ff;
   --color-primary-contrast: #ffffff;
   --color-accent: #ffb020; /* sunny yellow */
-  --color-pink: #ff6bb5;
+  --color-accent-strong: #d98a00;
+  --color-accent-contrast: #2a1f45;
+  --color-pink: #ff5fa8;
+  --color-focus: #6b4eff;
 
+  /* Feedback */
   --color-correct: #22c55e;
+  --color-correct-ink: #15803d;
+  --color-correct-soft: #dcfce7;
   --color-wrong: #ff4d6d;
+  --color-wrong-ink: #d61f45;
+  --color-wrong-soft: #ffe4e9;
+  --color-revealed: #a39bbf;
+  --color-revealed-ink: #645a80;
+  --color-wrong-tint: rgb(255 120 80 / 0.28); /* warm page flash on a wrong move */
+  --color-on-vivid: #1a1430;
+  --color-knob: #ffffff; /* switch thumb */ /* icons/text drawn on correct/wrong/revealed/accent fills */
+
+  /* Game chrome */
   --color-heart: #ff4d6d;
+  --color-heart-empty: #d9d2ea;
+  --color-star: #ffb020;
+  --color-star-empty: #ddd5ef;
 
-  /* Board: "sunny" (default) */
-  --sq-light: #fff1d6;
-  --sq-dark: #4fb6a8;
-  --sq-last-move: rgb(255 176 32 / 0.45);
-  --sq-selected: rgb(124 92 255 / 0.45);
-  --sq-legal-dot: rgb(43 33 64 / 0.25);
-
+  /* Shape & depth */
   --radius: 16px;
-  --shadow-pop: 0 6px 0 rgb(43 33 64 / 0.12);
-  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
-  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius-sm: 10px;
+  --radius-lg: 24px;
+  --shadow-pop: 0 4px 0 rgb(42 31 69 / 0.12);
+  --shadow-card: 0 12px 32px -14px rgb(42 31 69 / 0.35);
+
+  /* Type */
+  --font-display: 'Fredoka', 'Nunito', ui-rounded, system-ui, sans-serif;
+  --font-body: 'Nunito', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-:root[data-board='berry'] {
-  --sq-light: #ffe4f1;
-  --sq-dark: #b05cd6;
+/* ---- Board themes -------------------------------------------------------------------
+ * Plain [data-board] selectors (not only :root) so a preview swatch can carry its own
+ * data-board="mint" and show that palette while the page uses another one. */
+
+/* "sunny" (default): cream + teal */
+:root,
+[data-board='sunny'] {
+  --sq-light: #fff1d6;
+  --sq-dark: #45b3a5;
+  --sq-light-ink: #2f8a7f; /* coordinates printed on light squares */
+  --sq-dark-ink: #fff1d6; /* coordinates printed on dark squares */
+  --sq-last-move: rgb(255 196 0 / 0.5);
+  --sq-selected: rgb(107 78 255 / 0.45);
+  --sq-legal-dot: rgb(42 31 69 / 0.25);
+  --board-frame: #2f8a7f;
 }
 
-:root[data-board='mint'] {
-  --sq-light: #eefbe7;
-  --sq-dark: #3fa36b;
+[data-board='berry'] {
+  --sq-light: #ffe6f2;
+  --sq-dark: #b06bdb;
+  --sq-light-ink: #8a45b5;
+  --sq-dark-ink: #ffe6f2;
+  --sq-last-move: rgb(255 176 32 / 0.55);
+  --sq-selected: rgb(255 95 168 / 0.5);
+  --board-frame: #8a45b5;
 }
 
-/* Dark theme: follows the OS unless data-theme="light" forces light. */
+[data-board='mint'] {
+  --sq-light: #eef9e4;
+  --sq-dark: #52a874;
+  --sq-light-ink: #3a8558;
+  --sq-dark-ink: #eef9e4;
+  --sq-last-move: rgb(255 196 0 / 0.5);
+  --sq-selected: rgb(107 78 255 / 0.4);
+  --board-frame: #3a8558;
+}
+
+/* ---- Dark theme: follows the OS unless data-theme="light" forces light ---------------- */
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --color-bg: #17142a;
-    --color-surface: #231e3d;
-    --color-surface-2: #2e2752;
-    --color-text: #f4f0ff;
-    --color-text-muted: #b3a9d6;
-    --color-border: #3a3263;
-    --sq-legal-dot: rgb(255 255 255 / 0.3);
+    color-scheme: dark;
+    --color-bg: #15112a;
+    --color-bg-glow-1: rgb(255 176 32 / 0.08);
+    --color-bg-glow-2: rgb(157 136 255 / 0.14);
+    --color-surface: #211b3b;
+    --color-surface-2: #2c2550;
+    --color-border: #3a3266;
+    --color-backdrop: rgb(5 3 15 / 0.6);
+    --color-text: #f5f1ff;
+    --color-text-muted: #b9afda;
+    --color-primary: #9d88ff;
+    --color-primary-strong: #6b4eff;
+    --color-primary-soft: #2f2760;
+    --color-primary-contrast: #15112a;
+    --color-focus: #c3b6ff;
+    --color-correct-ink: #4ade80;
+    --color-correct-soft: rgb(34 197 94 / 0.16);
+    --color-wrong-ink: #ff7a93;
+    --color-wrong-soft: rgb(255 77 109 / 0.16);
+    --color-revealed: #7d74a3;
+    --color-revealed-ink: #b9afda;
+    --color-wrong-tint: rgb(255 110 70 / 0.18);
+    --color-heart-empty: #4a4170;
+    --color-knob: #f5f1ff;
+    --color-knob: #f5f1ff;
+    --color-star-empty: #4a4170;
+    --shadow-pop: 0 4px 0 rgb(0 0 0 / 0.35);
+    --shadow-card: 0 16px 40px -16px rgb(0 0 0 / 0.7);
   }
 }
 :root[data-theme='dark'] {
-  --color-bg: #17142a;
-  --color-surface: #231e3d;
-  --color-surface-2: #2e2752;
-  --color-text: #f4f0ff;
-  --color-text-muted: #b3a9d6;
-  --color-border: #3a3263;
-  --sq-legal-dot: rgb(255 255 255 / 0.3);
+  color-scheme: dark;
+  --color-bg: #15112a;
+  --color-bg-glow-1: rgb(255 176 32 / 0.08);
+  --color-bg-glow-2: rgb(157 136 255 / 0.14);
+  --color-surface: #211b3b;
+  --color-surface-2: #2c2550;
+  --color-border: #3a3266;
+  --color-backdrop: rgb(5 3 15 / 0.6);
+  --color-text: #f5f1ff;
+  --color-text-muted: #b9afda;
+  --color-primary: #9d88ff;
+  --color-primary-strong: #6b4eff;
+  --color-primary-soft: #2f2760;
+  --color-primary-contrast: #15112a;
+  --color-focus: #c3b6ff;
+  --color-correct-ink: #4ade80;
+  --color-correct-soft: rgb(34 197 94 / 0.16);
+  --color-wrong-ink: #ff7a93;
+  --color-wrong-soft: rgb(255 77 109 / 0.16);
+  --color-revealed: #7d74a3;
+  --color-revealed-ink: #b9afda;
+  --color-wrong-tint: rgb(255 110 70 / 0.18);
+  --color-heart-empty: #4a4170;
+  --color-knob: #f5f1ff;
+  --color-star-empty: #4a4170;
+  --shadow-pop: 0 4px 0 rgb(0 0 0 / 0.35);
+  --shadow-card: 0 16px 40px -16px rgb(0 0 0 / 0.7);
 }
+
+/* ---- Colorblind / high-contrast: blue = correct, orange = wrong ---------------------- */
 
 :root[data-colorblind='true'] {
   --color-correct: #3b82f6;
+  --color-correct-ink: #1d4ed8;
+  --color-correct-soft: #dbeafe;
   --color-wrong: #f97316;
+  --color-wrong-ink: #c2410c;
+  --color-wrong-soft: #ffedd5;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-colorblind='true']:not([data-theme='light']) {
+    --color-correct-ink: #7fb0ff;
+    --color-correct-soft: rgb(59 130 246 / 0.18);
+    --color-wrong-ink: #ffa45c;
+    --color-wrong-soft: rgb(249 115 22 / 0.18);
+  }
+}
+:root[data-colorblind='true'][data-theme='dark'] {
+  --color-correct-ink: #7fb0ff;
+  --color-correct-soft: rgb(59 130 246 / 0.18);
+  --color-wrong-ink: #ffa45c;
+  --color-wrong-soft: rgb(249 115 22 / 0.18);
 }

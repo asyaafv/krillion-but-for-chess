@@ -1,0 +1,62 @@
+/* Effects. Workstream D. See src/components/ui/effects.ts for the JS triggers. */
+
+/* Brief warm tint of the page on a wrong move: flashWrong() sets data-flash="wrong" on <html>.
+   It's a color change, not motion, so it still runs (shorter) with reduced motion. */
+@keyframes page-tint-wrong {
+  0% {
+    box-shadow: inset 0 0 0 100vmax var(--color-wrong-tint);
+  }
+  100% {
+    box-shadow: inset 0 0 0 100vmax transparent;
+  }
+}
+:root[data-flash='wrong'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  animation: page-tint-wrong 700ms ease-out forwards !important;
+}
+
+/* Soft pulse for "current" indicators (progress dot, etc.). */
+@keyframes ui-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.75;
+  }
+}
+.ui-pulse {
+  animation: ui-pulse 1.6s ease-in-out infinite;
+}
+
+/* Reduced motion: our setting or the OS. Framer Motion is handled in MotionProvider. */
+:root[data-reduce-motion='true'] *:not(body),
+:root[data-reduce-motion='true'] *::before {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *:not(body),
+  *::before {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-reduce-motion='true'][data-flash='wrong'] body::after {
+  animation-duration: 350ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-flash='wrong'] body::after {
+    animation-duration: 350ms !important;
+  }
+}
