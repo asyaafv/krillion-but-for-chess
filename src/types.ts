@@ -41,11 +41,13 @@ export type Puzzle = {
 };
 
 /**
- * On-disk format of public/puzzles/<YYYY-MM-DD>.json. Version 1 is plain JSON (samples).
- * Workstream A may add an encoded version (e.g. `{ v: 2, data: "<encoded Puzzle>" }`);
- * only src/lib/puzzles.ts should ever read these files.
+ * On-disk format of public/puzzles/<YYYY-MM-DD>.json. Only src/lib/puzzles.ts (via
+ * src/lib/puzzleCodec.ts) should ever read these files.
+ * - v1: plain JSON (the original hand-made samples).
+ * - v2: `data` is the Puzzle (without `number`, which depends on LAUNCH_DATE) as JSON,
+ *   lightly obfuscated so the answer isn't readable at a glance. Not real security.
  */
-export type PuzzleFile = { v: 1; puzzle: Puzzle };
+export type PuzzleFile = { v: 1; puzzle: Puzzle } | { v: 2; data: string };
 
 /** Outcome of one player move attempt; drives the share grid. */
 export type MoveResult = 'correct' | 'wrong' | 'revealed';
