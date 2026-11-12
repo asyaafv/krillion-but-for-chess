@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TIMINGS } from '../../config';
 import type { Feedback } from '../../types';
@@ -207,5 +207,61 @@ describe('keyboard and typed input', () => {
     fireEvent.submit(input);
     fireEvent.click(screen.getByRole('button', { name: 'Queen' }));
     expect(onMove).toHaveBeenCalledWith({ from: 'b7', to: 'b8', promotion: 'q' });
+  });
+});
+
+describe('accessibility', () => {
+  /** Elements Tab can reach, in DOM order (good enough here: no positive tabindex is used). */
+  const tabbable = (root: HTMLElement) =>
+    [
+      ...root.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]'),
+    ].filter(
+      (el) =>
+        el.tabIndex >= 0 &&
+        !(el as HTMLButtonElement).disabled &&
+        el.closest('[aria-hidden="true"]') === null,
+    );
+  const pieces = () => [...document.querySelectorAll('[aria-roledescription="draggable"]')];
+
+  it('keeps pieces out of the tab order and the accessibility tree', () => {
+    setup();
+    expect(pieces()).toHaveLength(32);
+    for (const el of pieces()) {
+      expect(el).toHaveAttribute('tabindex', '-1');
+      expect(el).toHaveAttribute('aria-hidden', 'true');
+    }
+    // No unnamed buttons: the only exposed button is the typed-move toggle.
+    expect(screen.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual([
+      '⌨ Type a move',
+    ]);
+    expect(screen.getByRole('button', { name: 'Type a move' })).toBeInTheDocument();
+  });
+
+  it('tabs from the board straight to "Type a move"', () => {
+    const { container } = setup();
+    expect(tabbable(container)).toEqual([
+      screen.getByRole('application'),
+      screen.getByRole('button', { name: 'Type a move' }),
+    ]);
+  });
+
+  it('keeps pieces hidden after they move', async () => {
+    const { container } = setup();
+    tap('g1');
+    tap('f3');
+    await waitFor(() => {
+      const knight = sq('f3').querySelector('[aria-roledescription="draggable"]');
+      expect(knight).toHaveAttribute('tabindex', '-1');
+      expect(knight).toHaveAttribute('aria-hidden', 'true');
+    });
+    expect(tabbable(container)).toHaveLength(2);
+  });
+
+  it('moves focus from a clicked piece back to the board', () => {
+    setup();
+    const board = screen.getByRole('application');
+    const piece = sq('e2').querySelector<HTMLElement>('[aria-roledescription="draggable"]')!;
+    act(() => piece.focus());
+    expect(document.activeElement).toBe(board);
   });
 });
