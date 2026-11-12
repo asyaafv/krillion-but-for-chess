@@ -113,6 +113,11 @@ export type Stats = {
   maxStreak: number;
   /** Date of the last solved puzzle, to know when a streak breaks. */
   lastSolvedDate?: string;
+  /**
+   * Date of the last recorded result, solved or failed, so replaying or re-finishing the same
+   * day never double-counts. Optional: older saves without it fall back to lastSolvedDate.
+   */
+  lastPlayedDate?: string;
   /** Solved with 0, 1 or 2 mistakes, plus failed. */
   histogram: { 0: number; 1: number; 2: number; failed: number };
 };
