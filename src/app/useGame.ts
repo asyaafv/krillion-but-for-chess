@@ -107,7 +107,11 @@ export function useGame(puzzle: Puzzle, date: string, paused: boolean, events: G
       playSound(pieceCount(state.fen) < pieceCount(before.fen) ? 'capture' : 'move');
     }
 
-    if (before.status === 'intro' && state.status === 'awaitingMove' && state.attempts.length === 0) {
+    if (
+      before.status === 'intro' &&
+      state.status === 'awaitingMove' &&
+      state.attempts.length === 0
+    ) {
       trackGameEvent('puzzle_started', { puzzleNumber: puzzle.number });
     }
 

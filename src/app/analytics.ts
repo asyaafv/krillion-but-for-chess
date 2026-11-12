@@ -5,11 +5,7 @@
  * tracked in development, tests or CI.
  */
 export type GameEventName =
-  | 'app_open'
-  | 'puzzle_started'
-  | 'puzzle_solved'
-  | 'puzzle_failed'
-  | 'result_shared';
+  'app_open' | 'puzzle_started' | 'puzzle_solved' | 'puzzle_failed' | 'result_shared';
 
 export function trackGameEvent(
   name: GameEventName,

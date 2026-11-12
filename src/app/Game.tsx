@@ -11,13 +11,7 @@ import { Modal } from '../components/ui/Modal';
 import { ProgressDots } from '../components/ui/ProgressDots';
 import { ToastViewport } from '../components/ui/Toast';
 import { useToast } from '../components/ui/useToast';
-import {
-  isGameOver,
-  isPlayerTurn,
-  mistakeCount,
-  playerColor,
-  playerMoveCount,
-} from '../game';
+import { isGameOver, isPlayerTurn, mistakeCount, playerColor, playerMoveCount } from '../game';
 import { buildShareText, shareResult } from '../lib/share';
 import { displayStreak } from '../lib/stats';
 import { loadStats } from '../lib/storage';
@@ -69,7 +63,14 @@ function statusLine(state: GameState, puzzle: Puzzle): string {
 }
 
 /** One day's puzzle: board, hearts, progress, results, stats and settings. */
-export function Game({ puzzle, date, settings, onSettingsChange, paused, onNextPuzzle }: GameProps) {
+export function Game({
+  puzzle,
+  date,
+  settings,
+  onSettingsChange,
+  paused,
+  onNextPuzzle,
+}: GameProps) {
   const { toast, show } = useToast();
   const [stats, setStats] = useState<Stats>(loadStats);
   const [share, setShare] = useState<ShareStatus>('idle');
