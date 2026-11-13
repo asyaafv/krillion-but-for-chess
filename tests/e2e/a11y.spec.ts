@@ -6,9 +6,6 @@ import { expect, openGame, statusLine, test } from './fixtures';
 async function audit(page: Page, label: string) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    // TODO(board a11y PR from workstream C): react-chessboard renders every piece as an unnamed,
-    // focusable role="button". Delete this exclusion once that fix is merged.
-    .exclude('.pb-piece-slot')
     .analyze();
   const summary = violations.map(
     (v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
