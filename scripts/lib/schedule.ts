@@ -7,7 +7,7 @@
  * each day's theme draw uses a PRNG seeded with seed:date. Same seed + same database + same
  * existing files → same output.
  */
-import { weekday } from './dates.ts';
+import { addDays, weekday } from './dates.ts';
 import { hash32, rngFor } from './rng.ts';
 import { mainTheme } from './themes.ts';
 
@@ -135,7 +135,10 @@ export type ScheduleOptions = {
   previousTheme?: string;
   /** Extra check per pick (e.g. chess.js replay); return false to skip a candidate. */
   accept?: (c: Candidate) => boolean;
-  /** Dates that already have a puzzle to keep: date → its main theme. Not re-picked. */
+  /**
+   * Dates that already have a puzzle to keep: date → its main theme. Not re-picked, and a new
+   * pick never shares a main theme with a fixed puzzle on the day before or after it.
+   */
   fixed?: Map<string, string>;
 };
 
@@ -167,7 +170,10 @@ export function schedule(
 
     const rng = rngFor(`${seed}:${date}`);
     let picked: Scheduled | undefined;
-    const excluded = new Set<string>(previousTheme ? [previousTheme] : []);
+    const nextTheme = fixed.get(addDays(date, 1));
+    const excluded = new Set<string>(
+      [previousTheme, nextTheme].filter((t): t is string => t !== undefined),
+    );
     while (!picked) {
       const choices: { theme: string; next: Candidate }[] = [];
       for (const [theme, bucket] of buckets) {

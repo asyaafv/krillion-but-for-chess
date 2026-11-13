@@ -7,7 +7,7 @@ export const APP_NAME = 'Pawnder';
  * The local date that is puzzle #1 (YYYY-MM-DD). Placeholder for development:
  * the sample puzzles in public/puzzles/ start on this Monday. Set the real date at launch.
  */
-export const LAUNCH_DATE = '2026-11-09';
+export const LAUNCH_DATE = '2026-11-01';
 
 /** Lives per puzzle. */
 export const MAX_LIVES = 3;

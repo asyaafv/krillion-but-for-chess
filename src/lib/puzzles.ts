@@ -5,7 +5,7 @@
  */
 import { LAUNCH_DATE, PUZZLES_BASE_URL } from '../config';
 import type { Puzzle } from '../types';
-import { decodePuzzleFile, PuzzleFormatError } from './puzzleCodec';
+import { decodePuzzleFile, type PuzzleData } from './puzzleCodec';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -39,56 +39,112 @@ export function getPuzzleNumber(date: string, launchDate: string = LAUNCH_DATE):
   return dayIndex(date) - dayIndex(launchDate) + 1;
 }
 
-/** Thrown when there is no puzzle file for a date (before launch, or past the schedule). */
-export class PuzzleNotFoundError extends Error {
+/**
+ * Why a puzzle could not be loaded:
+ * - `beforeLaunch`: the date is before LAUNCH_DATE (puzzle #1).
+ * - `missing`: no file for the date (past the end of the schedule, or a 404/HTML fallback).
+ * - `network`: offline, or the server failed (HTTP 5xx etc.). Worth a retry.
+ * - `invalid`: bad date, or the file can't be decoded / holds another date's puzzle.
+ */
+export type PuzzleLoadErrorReason = 'beforeLaunch' | 'missing' | 'network' | 'invalid';
+
+const USER_MESSAGES: Record<PuzzleLoadErrorReason, string> = {
+  beforeLaunch: `The first puzzle arrives on ${LAUNCH_DATE}. See you then!`,
+  missing: "There's no puzzle for today yet. Please check back later.",
+  network: "Couldn't load today's puzzle. Check your connection and try again.",
+  invalid: "Today's puzzle couldn't be read. Please try again later.",
+};
+
+/**
+ * Every failure of getPuzzleForDate / getTodaysPuzzle rejects with this (never anything else),
+ * so the UI can always show `userMessage` and offer a retry when `retryable` is true.
+ * `message` is the technical detail, for logs.
+ */
+export class PuzzleLoadError extends Error {
+  readonly reason: PuzzleLoadErrorReason;
   readonly date: string;
-  constructor(date: string, detail: string) {
-    super(`No puzzle for ${date}: ${detail}`);
-    this.name = 'PuzzleNotFoundError';
+  /** Short sentence safe to show to players. */
+  readonly userMessage: string;
+  /** True when trying again might work without a new deploy (network problems). */
+  readonly retryable: boolean;
+
+  constructor(reason: PuzzleLoadErrorReason, date: string, detail: string, cause?: unknown) {
+    super(`No puzzle for ${date}: ${detail}`, cause === undefined ? undefined : { cause });
+    this.name = 'PuzzleLoadError';
+    this.reason = reason;
     this.date = date;
+    this.userMessage = USER_MESSAGES[reason];
+    this.retryable = reason === 'network';
   }
 }
 
-/** Fetches and decodes the puzzle for a given local date (YYYY-MM-DD). */
+/** The PuzzleLoadError for "there is no puzzle for this date" (before launch, or missing). */
+export class PuzzleNotFoundError extends PuzzleLoadError {
+  constructor(reason: 'beforeLaunch' | 'missing', date: string, detail: string) {
+    super(reason, date, detail);
+    this.name = 'PuzzleNotFoundError';
+  }
+}
+
+/** A player-facing message for any error thrown while loading a puzzle. */
+export function describePuzzleError(err: unknown): string {
+  return err instanceof PuzzleLoadError
+    ? err.userMessage
+    : "Something went wrong loading today's puzzle. Please try again.";
+}
+
+/**
+ * Fetches and decodes the puzzle for a given local date (YYYY-MM-DD).
+ * Resolves to a Puzzle, or rejects with a PuzzleLoadError; never anything else.
+ */
 export async function getPuzzleForDate(date: string): Promise<Puzzle> {
-  const number = getPuzzleNumber(date);
+  let number: number;
+  try {
+    number = getPuzzleNumber(date);
+  } catch (err) {
+    throw new PuzzleLoadError('invalid', date, (err as Error).message, err);
+  }
   if (number < 1) {
-    throw new PuzzleNotFoundError(date, `puzzle #1 is on ${LAUNCH_DATE}`);
+    throw new PuzzleNotFoundError('beforeLaunch', date, `puzzle #1 is on ${LAUNCH_DATE}`);
   }
 
   const url = `${PUZZLES_BASE_URL}${date}.json`;
-  let response: Response;
+  let text: string;
   try {
-    response = await fetch(url);
+    const response = await fetch(url);
+    if (response.status === 404) {
+      throw new PuzzleNotFoundError('missing', date, 'the puzzle file does not exist');
+    }
+    if (!response.ok) {
+      throw new PuzzleLoadError('network', date, `HTTP ${response.status} for ${url}`);
+    }
+    text = await response.text();
   } catch (err) {
-    throw new Error(`Could not load the puzzle for ${date} (network error)`, { cause: err });
-  }
-  if (response.status === 404) {
-    throw new PuzzleNotFoundError(date, 'the puzzle file does not exist yet');
-  }
-  if (!response.ok) {
-    throw new Error(`Could not load the puzzle for ${date} (HTTP ${response.status})`);
+    if (err instanceof PuzzleLoadError) throw err;
+    throw new PuzzleLoadError('network', date, `network error for ${url}`, err);
   }
 
   // A dev server/SPA host may answer a missing file with index.html and status 200.
-  const text = await response.text();
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch {
-    throw new PuzzleNotFoundError(date, 'the puzzle file is missing or not valid JSON');
+    throw new PuzzleNotFoundError('missing', date, 'the puzzle file is missing or not JSON');
   }
 
-  const data = decodePuzzleFile(json);
+  let data: PuzzleData;
+  try {
+    data = decodePuzzleFile(json);
+  } catch (err) {
+    throw new PuzzleLoadError('invalid', date, (err as Error).message, err);
+  }
   if (data.date !== date) {
-    throw new PuzzleFormatError(`Puzzle file for ${date} contains the puzzle for ${data.date}`);
+    throw new PuzzleLoadError('invalid', date, `the file contains the puzzle for ${data.date}`);
   }
   return { ...data, number };
 }
 
-/** Today's puzzle for the player's local date. */
+/** Today's puzzle for the player's local date. Rejects only with PuzzleLoadError. */
 export function getTodaysPuzzle(now: Date = new Date()): Promise<Puzzle> {
   return getPuzzleForDate(getLocalDateString(now));
 }
-
-export { PuzzleFormatError };

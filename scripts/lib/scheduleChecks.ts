@@ -35,3 +35,33 @@ export function checkSchedule(
   }
   return problems;
 }
+
+/** CI fails when fewer than this many days of puzzles remain after today. */
+export const MIN_RUNWAY_DAYS = 180;
+
+/**
+ * Checks that puzzles exist for every day from `today` through today + `minDays`
+ * (gaps before the last file are reported by checkSchedule). Returns problems, or [] if fine.
+ */
+export function checkRunway(
+  files: readonly { date: string }[],
+  today: string,
+  minDays: number = MIN_RUNWAY_DAYS,
+): string[] {
+  const last = files.at(-1)?.date;
+  const needed = addDays(today, minDays);
+  if (last && last >= needed) return [];
+  return [
+    `puzzles run out ${last ? `after ${last}` : '(no files)'}; need at least ${minDays} days ` +
+      `after ${today} (through ${needed}). Extend the schedule: npm run puzzles:build -- --days N`,
+  ];
+}
+
+/** Days of puzzles left after `today` (0 when the last file is today or earlier). */
+export function runwayDays(files: readonly { date: string }[], today: string): number {
+  const last = files.at(-1)?.date;
+  if (!last || last <= today) return 0;
+  let n = 0;
+  for (let d = today; d < last; d = addDays(d, 1)) n++;
+  return n;
+}

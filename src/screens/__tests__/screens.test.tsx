@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { Settings as SettingsData, Stats as StatsData } from '../../types';
 import { Results } from '../Results';
 import { Settings } from '../Settings';
@@ -94,7 +94,7 @@ describe('Settings', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Berry' }));
     expect(onChange).toHaveBeenLastCalledWith({ ...SETTINGS, boardTheme: 'berry' });
 
-    fireEvent.click(screen.getByRole('radio', { name: /dark/i }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }));
     expect(onChange).toHaveBeenLastCalledWith({ ...SETTINGS, theme: 'dark' });
   });
 
@@ -102,5 +102,36 @@ describe('Settings', () => {
     render(<Settings settings={SETTINGS} onChange={() => {}} />);
     expect(screen.getByRole('radio', { name: 'Sunny' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('switch', { name: /sound/i })).toHaveAttribute('aria-checked', 'true');
+  });
+});
+
+describe('Settings board picker', () => {
+  it('shows Auto first, selected by default, and keeps the palettes', () => {
+    const onChange = vi.fn();
+    render(<Settings settings={{ ...SETTINGS, boardTheme: 'auto' }} onChange={onChange} />);
+
+    const group = screen.getByRole('radiogroup', { name: 'Board colors' });
+    const radios = within(group).getAllByRole('radio');
+    expect(radios).toHaveLength(4);
+    expect(radios[0]).toHaveAccessibleName('Auto (matches light/dark)');
+    expect(radios[1]).toHaveAccessibleName('Sunny');
+    expect(radios[2]).toHaveAccessibleName('Berry');
+    expect(radios[3]).toHaveAccessibleName('Mint');
+    expect(screen.getByRole('radio', { name: 'Auto (matches light/dark)' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getByText(/sunny in light mode, berry in dark mode/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Mint' }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...SETTINGS, boardTheme: 'mint' });
+  });
+
+  it('can switch back to Auto', () => {
+    const onChange = vi.fn();
+    render(<Settings settings={SETTINGS} onChange={onChange} />);
+    expect(screen.queryByText(/sunny in light mode/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Auto (matches light/dark)' }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...SETTINGS, boardTheme: 'auto' });
   });
 });

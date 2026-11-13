@@ -22,20 +22,27 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 // A few pieces on a 4×4 corner of the board, so each swatch feels like a real board.
 const PREVIEW_PIECES: Record<number, string> = { 1: '♞', 6: '♟', 11: '♛', 12: '♜' };
 
-/** Mini 4×4 board using a theme's own tokens (data-board on the swatch scopes them). */
+/**
+ * Mini 4×4 board using a theme's own tokens (data-board on the swatch scopes them).
+ * 'auto' is drawn split along the diagonal: sunny (light mode) top-left, berry (dark) bottom-right.
+ */
 export function BoardSwatch({ theme }: { theme: SettingsData['boardTheme'] }) {
+  const auto = theme === 'auto';
   return (
     <span
-      data-board={theme}
+      data-board={auto ? 'sunny' : theme}
       aria-hidden="true"
       className="grid aspect-square w-full grid-cols-4 overflow-hidden rounded-[10px] border-[3px] border-[var(--board-frame)]"
     >
       {Array.from({ length: 16 }, (_, i) => {
-        const dark = (Math.floor(i / 4) + i) % 2 === 1;
+        const row = Math.floor(i / 4);
+        const dark = (row + i) % 2 === 1;
+        const berryHalf = auto && row + (i % 4) >= 4;
         return (
           <span
             key={i}
-            className={`grid place-items-center text-[clamp(14px,4vw,22px)] leading-none ${dark ? 'bg-sq-dark' : 'bg-sq-light'}`}
+            data-board={berryHalf ? 'berry' : undefined}
+            className={`grid place-items-center text-[clamp(12px,3.4vw,20px)] leading-none ${dark ? 'bg-sq-dark' : 'bg-sq-light'}`}
             style={{ color: 'var(--color-on-vivid)' }}
           >
             {PREVIEW_PIECES[i]}
@@ -65,7 +72,7 @@ export function Settings({ settings, onChange }: SettingsProps) {
               { value: 'system', label: 'Auto', icon: <SystemIcon size={18} /> },
             ]}
           />
-          <div role="radiogroup" aria-label="Board colors" className="grid grid-cols-3 gap-3">
+          <div role="radiogroup" aria-label="Board colors" className="grid grid-cols-4 gap-2">
             {BOARD_THEMES.map((t) => {
               const selected = settings.boardTheme === t.id;
               return (
@@ -74,9 +81,10 @@ export function Settings({ settings, onChange }: SettingsProps) {
                   type="button"
                   role="radio"
                   aria-checked={selected}
+                  aria-label={t.id === 'auto' ? 'Auto (matches light/dark)' : undefined}
                   onClick={() => set('boardTheme', t.id)}
                   className={
-                    'relative flex cursor-pointer flex-col items-center gap-1.5 rounded-ui border-[3px] p-2 transition-[transform,border-color] duration-150 active:scale-95 ' +
+                    'relative flex cursor-pointer flex-col items-center gap-1.5 rounded-ui border-[3px] p-1.5 transition-[transform,border-color] duration-150 active:scale-95 ' +
                     (selected
                       ? 'border-primary bg-primary-soft'
                       : 'border-transparent bg-surface-2 hover:border-border')
@@ -96,6 +104,9 @@ export function Settings({ settings, onChange }: SettingsProps) {
               );
             })}
           </div>
+          {settings.boardTheme === 'auto' && (
+            <p className="-mt-1 text-sm text-muted">Sunny in light mode, Berry in dark mode.</p>
+          )}
         </div>
       </Section>
 

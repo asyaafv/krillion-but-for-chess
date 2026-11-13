@@ -30,6 +30,26 @@ The first build downloads ~310 MB to `scripts/.cache/` (git-ignored); reading it
 played them already), and their ids are never reused, so re-running later (even with a newer
 Lichess dump) only fills days that have no file yet. To extend the schedule, raise `--days`.
 Hand-made samples (id `sample-*`) are always replaced. Use `--force` only before launch.
+New days also never share a main theme with an existing puzzle on the day before or after.
+
+## Extending the schedule (don't run out)
+
+Today the files run from `LAUNCH_DATE` (2026-11-01) to 2028-11-08. `npm test` (and so CI)
+**fails once fewer than 180 days of puzzles remain after today** (`MIN_RUNWAY_DAYS` in
+`lib/scheduleChecks.ts`); `npm run puzzles:validate` prints how many days are left. When
+that happens, or any time before:
+
+1. Pick the new end date and count the days from `LAUNCH_DATE` through it, e.g. 3 years
+   ≈ `1096`.
+2. `npm run puzzles:build -- --days 1096` (add `--refresh` to use the latest Lichess dump).
+   Existing days are kept, only the new days are picked.
+3. `npm run puzzles:validate`, then commit the new `public/puzzles/*.json` files.
+
+If a weekday runs out of candidates (`Ran out of ... puzzles`), raise `--per-bucket`.
+
+**Changing `LAUNCH_DATE`:** puzzle numbers aren't stored in the files (the app computes
+them from `LAUNCH_DATE`), so just edit `src/config.ts` and run `npm run puzzles:build` to fill
+any days that have no file yet. Files before the launch date are never shown and can stay.
 
 ## Selection (PLAN.md §4)
 

@@ -57,12 +57,13 @@ for (const { date, puzzle } of existing) {
   const replaceable = puzzle.id.startsWith('sample-') || (args.force && inRange.has(date));
   if (replaceable) continue;
   used.add(puzzle.id);
-  if (inRange.has(date)) fixed.set(date, mainTheme(puzzle.themes));
+  fixed.set(date, mainTheme(puzzle.themes));
   if (date === addDays(args.from, -1)) previousTheme = mainTheme(puzzle.themes);
 }
 const todo = dates.filter((d) => !fixed.has(d));
+const keeping = dates.length - todo.length;
 console.log(
-  `${dates.length} days ${dates[0]} → ${dates.at(-1)}: keeping ${fixed.size}, picking ${todo.length}`,
+  `${dates.length} days ${dates[0]} → ${dates.at(-1)}: keeping ${keeping}, picking ${todo.length}`,
 );
 
 const toPuzzle = (c: Candidate, date: string): PuzzleData => ({

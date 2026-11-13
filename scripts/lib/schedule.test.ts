@@ -114,6 +114,21 @@ describe('schedule', () => {
     expect(picks.every((p) => p.theme !== 'pin')).toBe(true);
   });
 
+  it('avoids the theme of a fixed puzzle on the next day (filling days before launch moves)', () => {
+    // Every candidate theme except one is blocked: yesterday's and tomorrow's.
+    for (const blocked of ['fork', 'pin', 'skewer', 'endgame']) {
+      const fixed = new Map([[DATES[1]!, blocked]]);
+      const [pick] = schedule([DATES[0]!], poolsFrom(candidates), {
+        seed: 's',
+        used: new Set(),
+        previousTheme: 'mate',
+        fixed,
+      });
+      expect(pick!.theme).not.toBe(blocked);
+      expect(pick!.theme).not.toBe('mate');
+    }
+  });
+
   it('fails clearly when a weekday runs out of puzzles', () => {
     const few = candidates.filter((c) => c.rating === 1000 && c.moves.length === 2);
     expect(() => schedule(DATES, poolsFrom(few), { seed: 's', used: new Set() })).toThrow(
