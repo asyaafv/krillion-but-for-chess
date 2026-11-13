@@ -11,5 +11,5 @@ Owned by workstream D. Each screen is content only; wrap it in `<Modal>` from
 - `Settings`: every `Settings` field, controlled (`onChange` gets the whole object).
 - `Gallery`: dev-only review page. `/?demo=ui` shows every component; `/?demo=ui&view=layout`
   shows the full game layout with fake Correct/Wrong buttons. URL knobs for screenshots:
-  `&theme=dark`, `&board=berry|mint`, `&colorblind=1`, `&reduce=1`,
+  `&theme=dark`, `&board=sunny|berry|mint` (default auto), `&colorblind=1`, `&reduce=1`,
   `&open=help|stats|settings|solved|failed`.

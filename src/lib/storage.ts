@@ -24,6 +24,7 @@ export const KEYS = {
   stats: `${STORAGE_NAMESPACE}:stats`,
   settings: `${STORAGE_NAMESPACE}:settings`,
   seenHowToPlay: `${STORAGE_NAMESPACE}:seenHowToPlay`,
+  analyticsSent: `${STORAGE_NAMESPACE}:analyticsSent`,
 } as const;
 
 /** The subset of the Web Storage API we use (lets tests and fallbacks plug in). */
@@ -240,6 +241,21 @@ export function hasSeenHowToPlay(): boolean {
 export function markHowToPlaySeen(): void {
   runMigrations();
   rawSet(KEYS.seenHowToPlay, '1');
+}
+
+// ---------------------------------------------------------------------------------------------
+// Analytics dedupe (src/lib/analytics.ts): keys of once-per-puzzle events already sent
+
+/** Oldest keys are dropped beyond this many (2 per day: started + solved/failed, ~2 months). */
+export const MAX_ANALYTICS_SENT = 120;
+
+export function loadAnalyticsSent(): string[] {
+  const value = readJson(KEYS.analyticsSent);
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+}
+
+export function saveAnalyticsSent(keys: readonly string[]): boolean {
+  return writeJson(KEYS.analyticsSent, keys.slice(-MAX_ANALYTICS_SENT));
 }
 
 /** Removes everything this app stored (e.g. a "reset stats" button or tests). */

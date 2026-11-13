@@ -74,7 +74,7 @@ const EMPTY_STATS: StatsData = {
 
 const DEFAULT_SETTINGS: SettingsData = {
   theme: 'system',
-  boardTheme: 'sunny',
+  boardTheme: 'auto',
   sound: true,
   showCoordinates: true,
   reduceMotion: false,
@@ -108,7 +108,10 @@ function initialSettings(): SettingsData {
   return {
     ...DEFAULT_SETTINGS,
     theme: theme === 'light' || theme === 'dark' ? theme : DEFAULT_SETTINGS.theme,
-    boardTheme: board === 'berry' || board === 'mint' ? board : DEFAULT_SETTINGS.boardTheme,
+    boardTheme:
+      board === 'sunny' || board === 'berry' || board === 'mint'
+        ? board
+        : DEFAULT_SETTINGS.boardTheme,
     colorblind: params.get('colorblind') === '1',
     reduceMotion: params.get('reduce') === '1',
   };
