@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -27,6 +28,8 @@ import { PromotionPicker } from './PromotionPicker';
 import { useReducedMotion } from './useReducedMotion';
 import './board.css';
 
+/** The wrapper react-chessboard (dnd-kit) puts around every piece. */
+const DRAGGABLE = '[aria-roledescription="draggable"]';
 /** Piece slide duration. */
 const ANIM_MS = 220;
 /** If the engine neither moves on nor says "wrong" after a reported move, undo it after this. */
@@ -142,6 +145,31 @@ export function PuzzleBoard({
     );
     return () => clearTimeout(id);
   }, [activePending, feedbackAt, feedbackKind]);
+
+  // react-chessboard puts dnd-kit's attributes on every piece: role="button", tabindex="0" and no
+  // name, so screen readers hear ~30 unnamed buttons and Tab stops on each piece. The board itself
+  // (role="application" + arrow-key cursor + live announcements) is the keyboard and screen-reader
+  // surface, so take the pieces out of the tab order and the accessibility tree. Pointer drag and
+  // tap don't depend on either. Pieces remount as they move, so keep re-applying it.
+  useLayoutEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+    const hidePieces = () => {
+      for (const el of board.querySelectorAll(DRAGGABLE)) {
+        if (el.getAttribute('tabindex') !== '-1') el.setAttribute('tabindex', '-1');
+        if (el.getAttribute('aria-hidden') !== 'true') el.setAttribute('aria-hidden', 'true');
+      }
+    };
+    hidePieces();
+    const observer = new MutationObserver(hidePieces);
+    observer.observe(board, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['tabindex', 'aria-hidden'],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   // Board shake (wrong) and piece pop (correct). Re-runs for every new feedback timestamp.
   useEffect(() => {
@@ -383,6 +411,11 @@ export function PuzzleBoard({
         onKeyDown={onBoardKeyDown}
         onPointerDown={() => setKeyboardMode(false)}
         onFocus={(e) => {
+          // Clicking a piece focuses it (tabindex -1); keep focus on the board instead.
+          if (e.target !== e.currentTarget && e.target.matches(DRAGGABLE)) {
+            e.currentTarget.focus({ preventScroll: true });
+            return;
+          }
           if (e.target === e.currentTarget) setFocused(true);
         }}
         onBlur={(e) => {
