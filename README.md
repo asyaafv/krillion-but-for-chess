@@ -1,6 +1,6 @@
-# Daily Chess Puzzle (working title)
+# Pawnder
 
-A Wordle-style daily chess puzzle: one puzzle a day, up to 5 moves, 3 lives, share your result.
+Pawnder is a Wordle-style daily chess puzzle: one puzzle a day, up to 5 moves, 3 lives, share your result.
 
 ```bash
 npm install

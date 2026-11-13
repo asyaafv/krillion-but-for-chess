@@ -126,7 +126,8 @@ export function Settings({ settings, onChange }: SettingsProps) {
           <Switch
             label="Board coordinates"
             description="Show a–h and 1–8 on the edges"
-            icon={<span className="font-display text-base font-bold">a1</span>}
+            // Text colour, not the violet: violet on surface-2 is 4.45:1 in light mode (< AA 4.5).
+            icon={<span className="font-display text-base font-bold text-text">a1</span>}
             checked={settings.showCoordinates}
             onChange={(v) => set('showCoordinates', v)}
           />

@@ -36,7 +36,13 @@ afterEach(() => {
 describe('index.html appearance boot script', () => {
   it('is present in index.html, before the stylesheets', () => {
     expect(script).toContain(KEYS.settings);
-    expect(html.indexOf('appearance-boot')).toBeLessThan(html.indexOf('rel="stylesheet"'));
+    // Before any stylesheet (fonts and CSS are bundled, so there may be none in the HTML source)
+    // and before the app script, so the first paint already has the right theme.
+    const boot = html.indexOf('appearance-boot');
+    expect(boot).toBeGreaterThan(-1);
+    const sheet = html.indexOf('rel="stylesheet"');
+    if (sheet !== -1) expect(boot).toBeLessThan(sheet);
+    expect(boot).toBeLessThan(html.indexOf('type="module"'));
   });
 
   const themes: Settings['theme'][] = ['system', 'light', 'dark'];

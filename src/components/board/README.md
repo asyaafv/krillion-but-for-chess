@@ -40,7 +40,11 @@ mounts is not replayed (e.g. after a refresh).
 - Drag and drop, or tap a piece → legal-move dots (rings for captures) → tap a target. Tap the
   piece again or an empty square to cancel; tap another own piece to switch.
 - Keyboard: focus the board (Tab), arrow keys move a square cursor (screen directions, so they
-  flip with orientation), Enter/Space picks up / places, Escape clears.
+  flip with orientation), Enter/Space picks up / places, Escape clears. The board
+  (`role="application"`, with live announcements) is the only keyboard and screen-reader stop.
+  The individual pieces are taken out of the tab order and hidden from assistive tech
+  (react-chessboard would otherwise expose each one as an unnamed button). Tab goes from the
+  board straight to "Type a move".
 - "⌨ Type a move" under the board: SAN (`Nf3`, `exd5`, `O-O`, `e8=Q`, `nf3`) or coordinates
   (`g1f3`, `e7e8q`). A promotion without a piece opens the picker.
 - Promotion: a picker over the board (Queen, Knight, Rook, Bishop; Queen focused), with Cancel.
