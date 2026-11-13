@@ -337,8 +337,9 @@ export function PuzzleBoard({
     lightSquareStyle: { backgroundColor: 'var(--sq-light)' },
     darkSquareStyle: { backgroundColor: 'var(--sq-dark)' },
     dropSquareStyle: { boxShadow: 'inset 0 0 0 4px var(--sq-selected)' },
-    lightSquareNotationStyle: { color: 'var(--sq-dark)' },
-    darkSquareNotationStyle: { color: 'var(--sq-light)' },
+    // Ink tokens come from workstream D; fall back to the opposite square color until they land.
+    lightSquareNotationStyle: { color: 'var(--sq-light-ink, var(--sq-dark))' },
+    darkSquareNotationStyle: { color: 'var(--sq-dark-ink, var(--sq-light))' },
     alphaNotationStyle: { ...notationStyle, bottom: 1, right: 3 },
     numericNotationStyle: { ...notationStyle, top: 1, left: 3 },
     draggingPieceStyle: { transform: 'scale(1.18)' },
